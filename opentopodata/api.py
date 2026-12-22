@@ -7,7 +7,6 @@ import polyline
 
 from opentopodata import backend, config, utils
 
-
 app = Flask(__name__)
 app.json.compact = False
 

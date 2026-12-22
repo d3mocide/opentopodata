@@ -7,7 +7,6 @@ import pytest
 from opentopodata import config
 from unittest.mock import patch
 
-
 ETOPO1_DATASET_NAME = "etopo1deg"
 ETOPO1_GEOTIFF_PATH = "tests/data/datasets/test-etopo1-resampled-1deg/ETOPO1_Ice_g_geotiff.resampled-1deg.tif"
 SRTM_FOLDER = "tests/data/datasets/test-srtm90m-subset/"

@@ -5,7 +5,6 @@ from geographiclib.geodesic import Geodesic
 import numpy as np
 import pyproj
 
-
 WGS84_LATLON_EPSG = 4326
 
 # There's significant overhead in pyproj when building a Transformer object.

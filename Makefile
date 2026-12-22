@@ -29,14 +29,13 @@ run-local:
 	FLASK_APP=opentopodata/api.py FLASK_DEBUG=1 flask run --port 5000
 
 black:
-	black --target-version py311 tests opentopodata docker
+	black --target-version py313 tests opentopodata docker
 
 black-check:
-	docker run --rm opentopodata:$(VERSION) python -m black --check --target-version py311 tests opentopodata
+	docker run --rm opentopodata:$(VERSION) python -m black --check --target-version py313 tests opentopodata
 
-update-requirements: build
-	# pip-compile gets confused if there's already a requirements.txt file, and
-	# it can't be deleted without breaking the docker mount. So instead do the
-	# compiling in /tmp. Should run test suite afterwards.
-	docker run --rm -v $(shell pwd)/requirements.txt:/app/requirements.txt -w /tmp opentopodata:$(VERSION)  /bin/bash -c "cp /app/requirements.in .; pip-compile requirements.in --strip-extras --resolver backtracking; cp requirements.txt /app/requirements.txt"
+update-requirements:
+	# Hashed lockfile for the Python version in docker/Dockerfile. Run the
+	# test suite afterwards (make test).
+	uv pip compile requirements.in --python-version 3.13 --generate-hashes --upgrade -o requirements.txt
 
