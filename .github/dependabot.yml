@@ -1,0 +1,40 @@
+# Dependency updates for the meshRF fork of Open Topo Data.
+# Monthly and grouped to keep noise low; security updates still arrive as
+# soon as an advisory is published, independent of this schedule.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "build", include: scope }
+    labels: [dependencies]
+    groups:
+      pip-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      pip:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "build", include: scope }
+    labels: [dependencies]
+    ignore:
+      # Python version moves are deliberate (re-lock requirements.txt for the
+      # new version); digest refreshes within the tag still come through.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "ci" }
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ["*"]
