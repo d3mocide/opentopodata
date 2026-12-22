@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 from opentopodata import config
 
-
 ETOPO1_GEOTIFF_PATH = "tests/data/datasets/test-etopo1-resampled-1deg/ETOPO1_Ice_g_geotiff.resampled-1deg.tif"
 ETOPO1_DATASET_NAME = "test-dataset"
 ETOPO1_RESAMPLED_DATASET_NAME = "etopo1deg"

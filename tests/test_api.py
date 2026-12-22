@@ -9,7 +9,6 @@ from flask import request
 from opentopodata import api
 from opentopodata import backend
 
-
 GEOTIFF_PATH = "tests/data/datasets/test-etopo1-resampled-1deg/ETOPO1_Ice_g_geotiff.resampled-1deg.tif"
 INTERPOLATION_METHODS = ["nearest", "bilinear", "cubic"]
 DEFAULT_INTERPOLATION_METHOD = "bilinear"
