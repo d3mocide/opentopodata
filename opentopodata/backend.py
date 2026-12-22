@@ -30,6 +30,36 @@ def _noop(x):
     return x
 
 
+# Source pixels a resampling kernel reads, as (before, after) offsets from the
+# pixels bracketing the sample point. Used to enforce "any NODATA input means a
+# NODATA result" independently of GDAL: since GDAL 3.10, bilinear resampling
+# skips NODATA neighbours and renormalises the remaining weights, returning a
+# value estimated from fewer pixels instead of NODATA.
+_KERNEL_REACH = {
+    Resampling.bilinear: (0, 0),
+    Resampling.cubic: (1, 1),
+}
+
+
+def _kernel_touches_nodata(f, row, col, reach):
+    """True if any source pixel used to interpolate at (row, col) is NODATA.
+
+    Args:
+        f: Open rasterio dataset.
+        row, col: Fractional upper-left window coords, as passed to f.read().
+        reach: (before, after) extra pixels the kernel reads beyond the two
+            pixels bracketing the point.
+    """
+    before, after = reach
+    r0 = max(int(np.floor(row)) - before, 0)
+    c0 = max(int(np.floor(col)) - before, 0)
+    r1 = min(int(np.ceil(row)) + after, f.height - 1)
+    c1 = min(int(np.ceil(col)) + after, f.width - 1)
+    window = rasterio.windows.Window(c0, r0, c1 - c0 + 1, r1 - r0 + 1)
+    block = f.read(indexes=1, window=window, masked=True)
+    return bool(np.ma.getmaskarray(block).any())
+
+
 def _validate_points_lie_within_raster(xs, ys, lats, lons, bounds, res):
     """Check that querying the dataset won't throw an error.
 
@@ -105,13 +135,11 @@ def _get_elevation_from_path(lats, lons, path, interpolation):
             oob_indices = _validate_points_lie_within_raster(
                 xs, ys, lats, lons, f.bounds, f.res
             )
-            print(f"{xs=}")
-            print(f"{ys=}")
-            tmp = f.index(xs.tolist(), ys.tolist(), op=_noop)
-            print(f"{tmp=}")
-            rows, cols = tuple(tmp)
-
-            # rows, cols = tuple(f.index(xs, ys, op=_noop))
+            # Fractional (unrounded) pixel coordinates, needed for
+            # interpolation. Call rowcol() directly: since rasterio 1.5,
+            # DatasetReader.index() casts its result to int, which would
+            # discard the fraction (or raise for array input).
+            rows, cols = rasterio.transform.rowcol(f.transform, xs, ys, op=_noop)
 
             # Different versions of rasterio may or may not collapse single
             # f.index() lookups into scalars. We want to always have an
@@ -148,6 +176,13 @@ def _get_elevation_from_path(lats, lons, path, interpolation):
                     masked=True,
                 )
                 z = np.ma.filled(z_array, np.nan)[0][0]
+                reach = _KERNEL_REACH.get(interpolation)
+                if (
+                    reach
+                    and not np.isnan(z)
+                    and _kernel_touches_nodata(f, row, col, reach)
+                ):
+                    z = np.nan
                 z_all.append(z)
 
     # Depending on the file format, when rasterio finds an invalid projection

@@ -1,23 +1,26 @@
-# Container for packages that need to be built from source but have massive dev dependencies.
-FROM python:3.11.10-slim-bookworm as builder
+# Base image is pinned by digest so builds are reproducible. Bump it
+# deliberately (Dependabot in the meshRF repo proposes digest updates).
+ARG PYTHON_IMAGE=python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+
+# Builder: compiles the few packages without wheels (uwsgi, pylibmc).
+# Everything else -- rasterio included, which bundles its own GDAL -- ships
+# manylinux wheels for both amd64 and arm64, so no GDAL dev packages are
+# needed on either architecture.
+FROM ${PYTHON_IMAGE} AS builder
 RUN set -e && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
     gcc \
-    g++ \
-    python3.11-dev \
     libmemcached-dev \
-    zlib1g-dev \
-    libgdal-dev
+    zlib1g-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /requirements.txt
 RUN pip config set global.disable-pip-version-check true && \
-    pip wheel --wheel-dir=/root/wheels uwsgi==2.0.28 && \
-    pip wheel --wheel-dir=/root/wheels regex==2024.11.6 && \
-    pip wheel --wheel-dir=/root/wheels -r /requirements.txt 
+    pip wheel --require-hashes --wheel-dir=/root/wheels -r /requirements.txt
 
 # The actual container.
-FROM python:3.11.10-slim-bookworm
+FROM ${PYTHON_IMAGE}
 RUN set -e && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -25,28 +28,22 @@ RUN set -e && \
     nano \
     nginx \
     memcached \
-    libmemcached11 \
-    libgdal32 \
+    libmemcached11t64 \
     supervisor && \
     rm -rf /var/lib/apt/lists/*
 
+# Hashes were verified when the builder downloaded these; uwsgi/pylibmc are
+# built locally so their wheel hashes cannot match the lockfile's sdist
+# hashes. Install exactly the wheel set the builder produced.
 COPY --from=builder /root/wheels /root/wheels
-COPY requirements.txt /app/requirements.txt
 RUN pip install \
     --no-index \
+    --no-deps \
     --no-cache-dir \
     --disable-pip-version-check \
-    --find-links=/root/wheels \
-    uwsgi regex && \
-    pip install \
-    --no-index \
-    --no-cache-dir \
-    --disable-pip-version-check \
-    --find-links=/root/wheels \
-    -r /app/requirements.txt && \
+    /root/wheels/*.whl && \
     rm -rf /root/.cache/pip/* && \
-    rm -rf /root/wheels/* && \
-    rm /app/requirements.txt
+    rm -rf /root/wheels
 
 WORKDIR /app
 COPY . /app/
