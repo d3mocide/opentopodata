@@ -1,12 +1,11 @@
-# Base image is pinned by digest so builds are reproducible. Bump it
-# deliberately (Dependabot in the meshRF repo proposes digest updates).
-ARG PYTHON_IMAGE=python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+# Base image is pinned by digest in both stages (keep them identical) so
+# builds are reproducible; Dependabot proposes digest updates.
 
 # Builder: compiles the few packages without wheels (uwsgi, pylibmc).
 # Everything else -- rasterio included, which bundles its own GDAL -- ships
 # manylinux wheels for both amd64 and arm64, so no GDAL dev packages are
 # needed on either architecture.
-FROM ${PYTHON_IMAGE} AS builder
+FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS builder
 RUN set -e && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -20,7 +19,7 @@ RUN pip config set global.disable-pip-version-check true && \
     pip wheel --require-hashes --wheel-dir=/root/wheels -r /requirements.txt
 
 # The actual container.
-FROM ${PYTHON_IMAGE}
+FROM python:3.13-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 RUN set -e && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
