@@ -29,6 +29,9 @@ carries dependency and security updates.
 - **No GDAL system packages.** rasterio's manylinux wheels bundle GDAL for
   amd64 and arm64, so the arm64 build no longer needs `libgdal-dev`.
 - Removed debug `print()` calls from the request path.
+- `docker/apple-silicon.Dockerfile` is kept for upstream parity but is no
+  longer built or tested: `docker/Dockerfile` builds natively on arm64.
+- CI actions pinned to commit SHAs.
 - CRLF normalisation of `docker/run.sh` for Windows checkouts.
 
 ## Syncing with upstream
